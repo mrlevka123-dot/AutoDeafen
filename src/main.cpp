@@ -160,18 +160,26 @@ class $modify(MyPauseLayer, PauseLayer) {
 	}
 	void customSetup() {
         PauseLayer::customSetup();
-        auto menu = this->getChildByID("right-button-menu");
-        
-        auto sprite = CCSprite::createWithSpriteFrameName("GJ_musicOffBtn_001.png");
-        auto btn = CCMenuItemSpriteExtra::create(sprite, sprite, this, menu_selector(MyPauseLayer::onAutoDeafenMenuClick));
-        // auto btn = CCMenuItemExt::createSpriteExtra(
-        //     sprite,
-        //     [this](CCMenuItemSpriteExtra* btn) {
-        //
 
-        //     }
-        // );
-        menu->addChild(btn);
-        menu->updateLayout();
+        auto sprite = CCSprite::createWithSpriteFrameName("GJ_musicOffBtn_001.png");
+        if (!sprite) return;
+
+        auto btn = CCMenuItemSpriteExtra::create(sprite, sprite, this, menu_selector(MyPauseLayer::onAutoDeafenMenuClick));
+        btn->setID("autodeafen-button"_spr);
+
+        CCNode* menu = this->getChildByID("right-button-menu");
+        if (!menu) menu = this->getChildByID("left-button-menu");
+        if (!menu) menu = this->getChildByID("bottom-button-menu");
+
+        if (menu) {
+            menu->addChild(btn);
+            menu->updateLayout();
+        } else {
+            auto fallbackMenu = CCMenu::create();
+            fallbackMenu->setID("autodeafen-fallback-menu"_spr);
+            fallbackMenu->setPosition({ 35.f, 35.f });
+            fallbackMenu->addChild(btn);
+            this->addChild(fallbackMenu);
+        }
     }
 };
