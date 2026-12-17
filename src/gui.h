@@ -211,19 +211,6 @@ protected:
                 toggle->toggle(row.enabled);
                 menu->addChild(toggle);
 
-                // Light separators visually group the settings without
-                // changing the native Geometry Dash popup styling.
-                if (row.y > height - 198.f) {
-                    auto separator = CCSprite::createWithSpriteFrameName("square02_001.png");
-                    if (separator) {
-                        separator->setAnchorPoint({0.f, 0.5f});
-                        separator->setPosition(ccp(30.f, row.y - 22.f));
-                        separator->setScaleX((width - 60.f) / separator->getContentSize().width);
-                        separator->setScaleY(0.35f);
-                        separator->setOpacity(45);
-                        m_mainLayer->addChild(separator);
-                    }
-                }
             }
 
             auto percentLabel = CCLabelBMFont::create("Deafen at", "bigFont.fnt");
