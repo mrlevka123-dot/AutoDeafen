@@ -140,6 +140,9 @@ public:
     TextInput* percentageInput = nullptr;
     void runSetup(CCObject*) { gui::openSetupPopup(); }
     void toggleEnabled(CCObject*) { DEAFEN_ENABLED = !DEAFEN_ENABLED; }
+    void toggleUndeafenDeath(CCObject*) { UNDEAFEN_ON_DEATH = !UNDEAFEN_ON_DEATH; }
+    void toggleUndeafenRestart(CCObject*) { UNDEAFEN_ON_RESTART = !UNDEAFEN_ON_RESTART; }
+    void toggleUndeafenCompletion(CCObject*) { UNDEAFEN_ON_COMPLETION = !UNDEAFEN_ON_COMPLETION; }
     void onClose(CCObject* a) override {
         Popup::onClose(a);
         if (percentageInput != nullptr && !percentageInput->getString().empty()) {
@@ -159,7 +162,7 @@ public:
     }
 protected:
     bool init() override {
-        if (!geode::Popup::init(300, 200)) return false;
+        if (!geode::Popup::init(300, ipc::authenticated ? 260 : 200)) return false;
         currentlyInMenu = true;
         this->setKeyboardEnabled(true);
         CCPoint topLeftCorner = ccp(0, m_size.height);
@@ -173,12 +176,15 @@ protected:
         CCLabelBMFont* percentageLabel = nullptr;
         CCLabelBMFont* reauthLabel = nullptr;
         CCMenuItemToggler* enabledButton = nullptr;
+        CCMenuItemToggler* deathButton = nullptr;
+        CCMenuItemToggler* restartButton = nullptr;
+        CCMenuItemToggler* completionButton = nullptr;
 
         if (ipc::authenticated) {
             enabledLabel = CCLabelBMFont::create("AutoDeafen", "bigFont.fnt");
             enabledLabel->setAnchorPoint({0, 0.5});
             enabledLabel->setScale(0.7f);
-            enabledLabel->setPosition(topLeftCorner + ccp(60, -60));
+            enabledLabel->setPosition(topLeftCorner + ccp(60, -45));
 
             enabledButton = createCompactDeafenSwitch(this, menu_selector(ConfigLayer::toggleEnabled));
             enabledButton->setPosition(enabledLabel->getPosition() + ccp(140, 0));
@@ -188,7 +194,34 @@ protected:
             percentageInput = TextInput::create(100.f, "%");
             percentageInput->setCommonFilter(geode::CommonFilter::Float);
             percentageInput->setContentWidth(80);
-            percentageInput->setPosition(enabledButton->getPosition() + ccp(0, -40));
+            auto deathLabel = CCLabelBMFont::create("Undeafen on Death", "bigFont.fnt");
+            deathLabel->setAnchorPoint({0, 0.5f});
+            deathLabel->setScale(0.58f);
+            deathLabel->setPosition(topLeftCorner + ccp(60, -82));
+            deathButton = createCompactDeafenSwitch(this, menu_selector(ConfigLayer::toggleUndeafenDeath));
+            deathButton->setPosition(deathLabel->getPosition() + ccp(140, 0));
+            deathButton->toggle(UNDEAFEN_ON_DEATH);
+
+            auto restartLabel = CCLabelBMFont::create("Undeafen on Restart", "bigFont.fnt");
+            restartLabel->setAnchorPoint({0, 0.5f});
+            restartLabel->setScale(0.58f);
+            restartLabel->setPosition(topLeftCorner + ccp(60, -119));
+            restartButton = createCompactDeafenSwitch(this, menu_selector(ConfigLayer::toggleUndeafenRestart));
+            restartButton->setPosition(restartLabel->getPosition() + ccp(140, 0));
+            restartButton->toggle(UNDEAFEN_ON_RESTART);
+
+            auto completionLabel = CCLabelBMFont::create("Undeafen on Completion", "bigFont.fnt");
+            completionLabel->setAnchorPoint({0, 0.5f});
+            completionLabel->setScale(0.58f);
+            completionLabel->setPosition(topLeftCorner + ccp(60, -156));
+            completionButton = createCompactDeafenSwitch(this, menu_selector(ConfigLayer::toggleUndeafenCompletion));
+            completionButton->setPosition(completionLabel->getPosition() + ccp(140, 0));
+            completionButton->toggle(UNDEAFEN_ON_COMPLETION);
+            m_mainLayer->addChild(deathLabel);
+            m_mainLayer->addChild(restartLabel);
+            m_mainLayer->addChild(completionLabel);
+
+            percentageInput->setPosition(enabledButton->getPosition() + ccp(0, -190));
             percentageInput->setScale(0.85f);
             percentageInput->setMaxCharCount(7);
             percentageInput->setEnabled(true);
@@ -197,7 +230,7 @@ protected:
             percentageLabel = CCLabelBMFont::create("Deafen at percent", "bigFont.fnt");
             percentageLabel->setAnchorPoint({0, 0.5});
             percentageLabel->setScale(0.7f);
-            percentageLabel->setPosition(topLeftCorner + ccp(60, -100));
+            percentageLabel->setPosition(topLeftCorner + ccp(60, -195));
         } else {
             if (resDidntReturnOk) {
                 reauthLabel = CCLabelBMFont::create(("The mod made an unsuccessful request to discord \nResponse Code = " + std::to_string(responseCode) + "\nError = '" + responseError + "'\n\nTry restarting the game- if that doesn't work,\nPress the Re-Setup button to try setup again.").c_str(), "bigFont.fnt");
@@ -222,6 +255,9 @@ protected:
         menu->setPosition({0, 0});
         if (ipc::authenticated) {
             menu->addChild(enabledButton);
+            menu->addChild(deathButton);
+            menu->addChild(restartButton);
+            menu->addChild(completionButton);
             menu->addChild(percentageInput);
         }
         menu->addChild(reAuthButton);
