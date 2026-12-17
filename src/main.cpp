@@ -9,6 +9,9 @@ long long TOKEN_EXPIRY = 0;
 std::string CURRENT_LEVEL;
 bool DEAFEN_ENABLED = false;
 float DEAFEN_PERCENTAGE = 50.0f;
+bool UNDEAFEN_ON_DEATH = true;
+bool UNDEAFEN_ON_RESTART = true;
+bool UNDEAFEN_ON_COMPLETION = true;
 bool deafenedThisAttempt = false;
 bool hasDied = false;
 
@@ -77,6 +80,9 @@ bool init(GJGameLevel* level, bool dontCreateObjects) {
     		auto value = Mod::get()->getSavedValue<matjson::Value>(CURRENT_LEVEL);
     		DEAFEN_ENABLED = value["e"].asBool().ok().value_or(defaultEnabled);
     		DEAFEN_PERCENTAGE = value["p"].as<float>().ok().value_or(defaultDeafenPercentage);
+        UNDEAFEN_ON_DEATH = value["d"].asBool().ok().value_or(true);
+        UNDEAFEN_ON_RESTART = value["r"].asBool().ok().value_or(true);
+        UNDEAFEN_ON_COMPLETION = value["c"].asBool().ok().value_or(true);
     	} else {
     		DEAFEN_ENABLED = defaultEnabled;
     		DEAFEN_PERCENTAGE = defaultDeafenPercentage;
@@ -104,9 +110,13 @@ bool init(GJGameLevel* level, bool dontCreateObjects) {
 		}
 	}
     void resetLevel() {
+        bool isManualRestart = !hasDied;
     	PlayLayer::resetLevel();
-    	deafenedThisAttempt = false;
-    	hasDied = false;
+        if (deafenedThisAttempt && isManualRestart && UNDEAFEN_ON_RESTART) {
+            ipc::deafen(false);
+            deafenedThisAttempt = false;
+        }
+    	 hasDied = false;
 	}
 
 };
@@ -116,7 +126,10 @@ class $modify(PlayerObject) {
         auto playLayer = PlayLayer::get();
         if (playLayer && playLayer->m_level && this == playLayer->m_player1 && !playLayer->m_level->isPlatformer()) {
             if (deafenedThisAttempt && !hasDied) {
-                ipc::deafen(false);
+                if (UNDEAFEN_ON_DEATH) {
+                    ipc::deafen(false);
+                    deafenedThisAttempt = false;
+                }
                 hasDied = true;
             }
         }
@@ -143,6 +156,9 @@ class $modify(MyPauseLayer, PauseLayer) {
 			auto json = matjson::Value();
 			json["e"] = DEAFEN_ENABLED;
 			json["p"] = DEAFEN_PERCENTAGE;
+            json["d"] = UNDEAFEN_ON_DEATH;
+            json["r"] = UNDEAFEN_ON_RESTART;
+            json["c"] = UNDEAFEN_ON_COMPLETION;
 
 			Mod::get()->setSavedValue(CURRENT_LEVEL, json);
 
