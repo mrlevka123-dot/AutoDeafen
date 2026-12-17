@@ -27,11 +27,11 @@ inline CCMenuItemToggler* createCompactDeafenSwitch(CCObject* target, SEL_MenuHa
     auto on = CCSprite::createWithSpriteFrameName("GJ_checkOn_001.png");
     if (off) {
         off->setScale(0.58f);
-        off->setColor({150, 150, 150});
+        off->setColor({125, 155, 180});
     }
     if (on) {
         on->setScale(0.58f);
-        on->setColor({80, 225, 135});
+        on->setColor({65, 210, 190});
     }
     return CCMenuItemToggler::create(off, on, target, callback);
 }
@@ -164,7 +164,8 @@ protected:
     bool init() override {
         // Give the authenticated settings room to breathe; the setup state
         // keeps a shorter popup.
-        if (!geode::Popup::init(340, ipc::authenticated ? 300 : 220)) return false;
+        if (!geode::Popup::init(340, ipc::authenticated ? 300 : 220, "GJ_square02.png")) return false;
+        if (m_bgSprite) m_bgSprite->setColor({210, 235, 250});
         currentlyInMenu = true;
         this->setKeyboardEnabled(true);
 
@@ -176,6 +177,7 @@ protected:
         auto title = CCLabelBMFont::create("AutoDeafen", "goldFont.fnt");
         title->setAnchorPoint({0.5f, 0.5f});
         title->setScale(0.82f);
+        title->setColor({125, 225, 235});
         title->setPosition(top + ccp(0.f, -22.f));
         m_mainLayer->addChild(title);
 
@@ -202,6 +204,7 @@ protected:
                 auto label = CCLabelBMFont::create(row.label, "bigFont.fnt");
                 label->setAnchorPoint({0.f, 0.5f});
                 label->setScale(0.48f);
+                label->setColor({238, 245, 255});
                 label->setPosition(ccp(34.f, row.y));
                 m_mainLayer->addChild(label);
 
@@ -216,6 +219,7 @@ protected:
             auto percentLabel = CCLabelBMFont::create("Deafen at", "bigFont.fnt");
             percentLabel->setAnchorPoint({0.f, 0.5f});
             percentLabel->setScale(0.52f);
+            percentLabel->setColor({125, 225, 235});
             percentLabel->setPosition(ccp(34.f, 48.f));
             m_mainLayer->addChild(percentLabel);
 
