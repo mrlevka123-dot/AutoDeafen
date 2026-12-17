@@ -7,6 +7,7 @@
 #include <Geode/Geode.hpp>
 #include <Geode/ui/GeodeUI.hpp>
 #include <Geode/ui/Popup.hpp>
+#include <Geode/cocos/draw_nodes/CCDrawNode.h>
 
 #include "oauth.h"
 
@@ -18,21 +19,38 @@ inline std::string formatPercentageString(float value) {
 }
 
 /*
- * Compact switch-style toggle built from two small, contrasting Geode UI
- * states. Keeping it as a CCMenuItemToggler preserves keyboard/mouse handling
- * and the existing DEAFEN_ENABLED behavior.
+ * Draw a compact pill switch with a sliding circular thumb.
+ * CCMenuItemToggler handles touch input and swaps between the two states,
+ * keeping all existing setting callbacks unchanged.
  */
+inline CCNode* createDeafenSwitchState(bool enabled) {
+    auto node = CCNode::create();
+    node->setContentSize({44.f, 24.f});
+
+    auto drawing = CCDrawNode::create();
+    if (!drawing) return node;
+
+    const ccColor4F outline = {0.08f, 0.10f, 0.13f, 0.96f};
+    const ccColor4F track = enabled
+        ? ccColor4F{0.20f, 0.62f, 0.52f, 0.98f}
+        : ccColor4F{0.32f, 0.35f, 0.40f, 0.98f};
+    const ccColor4F thumbEdge = {0.10f, 0.12f, 0.15f, 0.98f};
+    const ccColor4F thumb = {0.94f, 0.95f, 0.97f, 1.0f};
+
+    drawing->drawSegment({11.f, 12.f}, {33.f, 12.f}, 11.f, outline);
+    drawing->drawSegment({11.f, 12.f}, {33.f, 12.f}, 9.2f, track);
+
+    const float thumbX = enabled ? 33.f : 11.f;
+    drawing->drawDot({thumbX, 12.f}, 8.2f, thumbEdge);
+    drawing->drawDot({thumbX, 12.f}, 7.1f, thumb);
+
+    node->addChild(drawing);
+    return node;
+}
+
 inline CCMenuItemToggler* createCompactDeafenSwitch(CCObject* target, SEL_MenuHandler callback) {
-    auto off = CCSprite::createWithSpriteFrameName("GJ_checkOff_001.png");
-    auto on = CCSprite::createWithSpriteFrameName("GJ_checkOn_001.png");
-    if (off) {
-        off->setScale(0.58f);
-        off->setColor({155, 160, 170});
-    }
-    if (on) {
-        on->setScale(0.58f);
-        on->setColor({115, 205, 155});
-    }
+    auto off = createDeafenSwitchState(false);
+    auto on = createDeafenSwitchState(true);
     return CCMenuItemToggler::create(off, on, target, callback);
 }
 
