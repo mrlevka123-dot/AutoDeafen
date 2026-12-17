@@ -96,7 +96,7 @@ bool init(GJGameLevel* level, bool dontCreateObjects) {
 		if (this->m_isPracticeMode && !Mod::get()->getSettingValue<bool>("practice")) { return; }
     	if (!DEAFEN_ENABLED) return;
     	if (this->m_hasCompletedLevel) {
-    		if (deafenedThisAttempt) {
+    		if (deafenedThisAttempt && UNDEAFEN_ON_COMPLETION) {
     			ipc::deafen(false);
     			deafenedThisAttempt = false;
     			hasDied = false;
@@ -150,7 +150,7 @@ class $modify(MyPauseLayer, PauseLayer) {
 		bool defaultEnabled = Mod::get()->getSettingValue<bool>("default_enabled");
 		float defaultDeafenPercentage = Mod::get()->getSettingValue<float>("default_percentage");
 
-		if (!(DEAFEN_ENABLED == defaultEnabled && defaultDeafenPercentage == DEAFEN_PERCENTAGE)) {
+		if (!(DEAFEN_ENABLED == defaultEnabled && defaultDeafenPercentage == DEAFEN_PERCENTAGE && UNDEAFEN_ON_DEATH && UNDEAFEN_ON_RESTART && UNDEAFEN_ON_COMPLETION)) {
 
 			// not the most readable but nobody's reading it so idc
 			auto json = matjson::Value();
