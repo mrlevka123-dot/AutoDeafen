@@ -162,113 +162,116 @@ public:
     }
 protected:
     bool init() override {
-        if (!geode::Popup::init(300, ipc::authenticated ? 300 : 200)) return false;
+        // Give the authenticated settings room to breathe; the setup state
+        // keeps a shorter popup.
+        if (!geode::Popup::init(340, ipc::authenticated ? 300 : 220)) return false;
         currentlyInMenu = true;
         this->setKeyboardEnabled(true);
-        CCPoint topLeftCorner = ccp(0, m_size.height);
-        CCPoint topMiddle = ccp(m_size.width/2.f, m_size.height);
-        auto topLabel = CCLabelBMFont::create("AutoDeafen", "goldFont.fnt");
-        topLabel->setAnchorPoint({0.5, 0.5});
-        topLabel->setScale(1.0f);
-        topLabel->setPosition(topLeftCorner + ccp(142, 5));
 
-        CCLabelBMFont* enabledLabel = nullptr;
-        CCLabelBMFont* percentageLabel = nullptr;
-        CCLabelBMFont* reauthLabel = nullptr;
-        CCMenuItemToggler* enabledButton = nullptr;
-        CCMenuItemToggler* deathButton = nullptr;
-        CCMenuItemToggler* restartButton = nullptr;
-        CCMenuItemToggler* completionButton = nullptr;
+        const float width = m_size.width;
+        const float height = m_size.height;
+        const CCPoint center = ccp(width / 2.f, height / 2.f);
+        const CCPoint top = ccp(width / 2.f, height);
+
+        auto title = CCLabelBMFont::create("AutoDeafen", "goldFont.fnt");
+        title->setAnchorPoint({0.5f, 0.5f});
+        title->setScale(0.82f);
+        title->setPosition(top + ccp(0.f, -22.f));
+        m_mainLayer->addChild(title);
+
+        auto menu = CCMenu::create();
+        menu->setPosition({0.f, 0.f});
+        m_mainLayer->addChild(menu);
 
         if (ipc::authenticated) {
-            enabledLabel = CCLabelBMFont::create("AutoDeafen", "bigFont.fnt");
-            enabledLabel->setAnchorPoint({0, 0.5});
-            enabledLabel->setScale(0.58f);
-            enabledLabel->setPosition(topLeftCorner + ccp(35, -48));
+            struct SettingRow {
+                const char* label;
+                bool enabled;
+                SEL_MenuHandler callback;
+                float y;
+            };
 
-            enabledButton = createCompactDeafenSwitch(this, menu_selector(ConfigLayer::toggleEnabled));
-            enabledButton->setPosition(topLeftCorner + ccp(255, -48));
-            enabledButton->setClickable(true);
-            enabledButton->toggle(DEAFEN_ENABLED);
+            const SettingRow rows[] = {
+                {"AutoDeafen", DEAFEN_ENABLED, menu_selector(ConfigLayer::toggleEnabled), height - 66.f},
+                {"Undeafen on Death", UNDEAFEN_ON_DEATH, menu_selector(ConfigLayer::toggleUndeafenDeath), height - 110.f},
+                {"Undeafen on Restart", UNDEAFEN_ON_RESTART, menu_selector(ConfigLayer::toggleUndeafenRestart), height - 154.f},
+                {"Undeafen on Completion", UNDEAFEN_ON_COMPLETION, menu_selector(ConfigLayer::toggleUndeafenCompletion), height - 198.f}
+            };
 
-            percentageInput = TextInput::create(100.f, "%");
+            for (const auto& row : rows) {
+                auto label = CCLabelBMFont::create(row.label, "bigFont.fnt");
+                label->setAnchorPoint({0.f, 0.5f});
+                label->setScale(0.48f);
+                label->setPosition(ccp(34.f, row.y));
+                m_mainLayer->addChild(label);
+
+                auto toggle = createCompactDeafenSwitch(this, row.callback);
+                toggle->setPosition(ccp(width - 48.f, row.y));
+                toggle->setScale(0.85f);
+                toggle->toggle(row.enabled);
+                menu->addChild(toggle);
+
+                // Light separators visually group the settings without
+                // changing the native Geometry Dash popup styling.
+                if (row.y > height - 198.f) {
+                    auto separator = CCSprite::createWithSpriteFrameName("square02_001.png");
+                    if (separator) {
+                        separator->setAnchorPoint({0.f, 0.5f});
+                        separator->setPosition(ccp(30.f, row.y - 22.f));
+                        separator->setScaleX((width - 60.f) / separator->getContentSize().width);
+                        separator->setScaleY(0.35f);
+                        separator->setOpacity(45);
+                        m_mainLayer->addChild(separator);
+                    }
+                }
+            }
+
+            auto percentLabel = CCLabelBMFont::create("Deafen at", "bigFont.fnt");
+            percentLabel->setAnchorPoint({0.f, 0.5f});
+            percentLabel->setScale(0.52f);
+            percentLabel->setPosition(ccp(34.f, 48.f));
+            m_mainLayer->addChild(percentLabel);
+
+            percentageInput = TextInput::create(90.f, "%");
             percentageInput->setCommonFilter(geode::CommonFilter::Float);
-            percentageInput->setContentWidth(80);
-            auto deathLabel = CCLabelBMFont::create("Undeafen on Death", "bigFont.fnt");
-            deathLabel->setAnchorPoint({0, 0.5f});
-            deathLabel->setScale(0.48f);
-            deathLabel->setPosition(topLeftCorner + ccp(35, -94));
-            deathButton = createCompactDeafenSwitch(this, menu_selector(ConfigLayer::toggleUndeafenDeath));
-            deathButton->setPosition(topLeftCorner + ccp(255, -94));
-            deathButton->toggle(UNDEAFEN_ON_DEATH);
-
-            auto restartLabel = CCLabelBMFont::create("Undeafen on Restart", "bigFont.fnt");
-            restartLabel->setAnchorPoint({0, 0.5f});
-            restartLabel->setScale(0.48f);
-            restartLabel->setPosition(topLeftCorner + ccp(35, -140));
-            restartButton = createCompactDeafenSwitch(this, menu_selector(ConfigLayer::toggleUndeafenRestart));
-            restartButton->setPosition(topLeftCorner + ccp(255, -140));
-            restartButton->toggle(UNDEAFEN_ON_RESTART);
-
-            auto completionLabel = CCLabelBMFont::create("Undeafen on Completion", "bigFont.fnt");
-            completionLabel->setAnchorPoint({0, 0.5f});
-            completionLabel->setScale(0.48f);
-            completionLabel->setPosition(topLeftCorner + ccp(35, -186));
-            completionButton = createCompactDeafenSwitch(this, menu_selector(ConfigLayer::toggleUndeafenCompletion));
-            completionButton->setPosition(topLeftCorner + ccp(255, -186));
-            completionButton->toggle(UNDEAFEN_ON_COMPLETION);
-            m_mainLayer->addChild(deathLabel);
-            m_mainLayer->addChild(restartLabel);
-            m_mainLayer->addChild(completionLabel);
-
-            percentageInput->setPosition(topMiddle + ccp(0, -258));
+            percentageInput->setContentWidth(72.f);
+            percentageInput->setPosition(ccp(width - 75.f, 48.f));
             percentageInput->setScale(0.85f);
             percentageInput->setMaxCharCount(7);
             percentageInput->setEnabled(true);
             percentageInput->setString(formatPercentageString(DEAFEN_PERCENTAGE));
-
-            percentageLabel = CCLabelBMFont::create("Deafen at percent", "bigFont.fnt");
-            percentageLabel->setAnchorPoint({0, 0.5});
-            percentageLabel->setScale(0.7f);
-            percentageLabel->setPosition(topLeftCorner + ccp(35, -232));
-        } else {
-            if (resDidntReturnOk) {
-                reauthLabel = CCLabelBMFont::create(("The mod made an unsuccessful request to discord \nResponse Code = " + std::to_string(responseCode) + "\nError = '" + responseError + "'\n\nTry restarting the game- if that doesn't work,\nPress the Re-Setup button to try setup again.").c_str(), "bigFont.fnt");
-            } else if (!webRequestDone) {
-                reauthLabel = CCLabelBMFont::create("The mod is making a request to discord for permission.\nThis may take a second.\nIf this takes more than 30 seconds, try restarting your game\nor pressing the re-setup button to try setup again.", "bigFont.fnt");
-            } else {
-                reauthLabel = CCLabelBMFont::create("The mod has not connected to your discord client yet.\nIf this takes too long, try restarting your game\nor pressing the Re-Setup button below to setup again.", "bigFont.fnt");
-            }
-            reauthLabel->setAnchorPoint({0.5, 0});
-            reauthLabel->setScale(0.4f);
-            reauthLabel->setAlignment(kCCTextAlignmentCenter);
-            reauthLabel->setPosition(topMiddle + ccp(0, -100));
-        }
-
-        auto reAuthButton = CCMenuItemSpriteExtra::create(
-            ButtonSprite::create("Re-Setup"), this, menu_selector(ConfigLayer::runSetup)
-        );
-        reAuthButton->setAnchorPoint({0.5, 0.5});
-        reAuthButton->setPosition(topLeftCorner + ccp(142, -150));
-
-        auto menu = CCMenu::create();
-        menu->setPosition({0, 0});
-        if (ipc::authenticated) {
-            menu->addChild(enabledButton);
-            menu->addChild(deathButton);
-            menu->addChild(restartButton);
-            menu->addChild(completionButton);
             menu->addChild(percentageInput);
-        }
-        if (!ipc::authenticated) menu->addChild(reAuthButton);
-        m_mainLayer->addChild(topLabel);
-        if (ipc::authenticated) {
-            m_mainLayer->addChild(enabledLabel);
-            m_mainLayer->addChild(percentageLabel);
         } else {
-            m_mainLayer->addChild(reauthLabel);
+            CCLabelBMFont* message = nullptr;
+            if (resDidntReturnOk) {
+                message = CCLabelBMFont::create(
+                    ("Discord authorization failed.\nResponse Code = " + std::to_string(responseCode) +
+                     "\nError = '" + responseError + "'\n\nCheck your OAuth2 redirect URL, then try again.").c_str(),
+                    "bigFont.fnt"
+                );
+            } else if (!webRequestDone) {
+                message = CCLabelBMFont::create(
+                    "Waiting for Discord authorization...\nIf this takes too long, restart the game\nor check your Discord connection.",
+                    "bigFont.fnt"
+                );
+            } else {
+                message = CCLabelBMFont::create(
+                    "AutoDeafen is not connected to Discord yet.\nComplete setup to enable the settings.",
+                    "bigFont.fnt"
+                );
+            }
+            message->setAnchorPoint({0.5f, 0.5f});
+            message->setScale(0.43f);
+            message->setAlignment(kCCTextAlignmentCenter);
+            message->setPosition(center + ccp(0.f, 12.f));
+            m_mainLayer->addChild(message);
+
+            auto setupButton = CCMenuItemSpriteExtra::create(
+                ButtonSprite::create("Re-Setup"), this, menu_selector(ConfigLayer::runSetup)
+            );
+            setupButton->setPosition(center + ccp(0.f, -72.f));
+            menu->addChild(setupButton);
         }
-        m_mainLayer->addChild(menu);
         return true;
     }
 };
