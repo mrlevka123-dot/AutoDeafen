@@ -27,11 +27,11 @@ inline CCMenuItemToggler* createCompactDeafenSwitch(CCObject* target, SEL_MenuHa
     auto on = CCSprite::createWithSpriteFrameName("GJ_checkOn_001.png");
     if (off) {
         off->setScale(0.58f);
-        off->setColor({125, 155, 180});
+        off->setColor({155, 160, 170});
     }
     if (on) {
         on->setScale(0.58f);
-        on->setColor({65, 210, 190});
+        on->setColor({115, 205, 155});
     }
     return CCMenuItemToggler::create(off, on, target, callback);
 }
@@ -164,8 +164,11 @@ protected:
     bool init() override {
         // Give the authenticated settings room to breathe; the setup state
         // keeps a shorter popup.
-        if (!geode::Popup::init(340, ipc::authenticated ? 300 : 220, "GJ_square02.png")) return false;
-        if (m_bgSprite) m_bgSprite->setColor({210, 235, 250});
+        if (!geode::Popup::init(340, ipc::authenticated ? 300 : 220, "GJ_square01.png")) return false;
+        if (m_bgSprite) {
+            m_bgSprite->setColor({175, 180, 190});
+            m_bgSprite->setOpacity(190); // Semi-transparent graphite panel.
+        }
         currentlyInMenu = true;
         this->setKeyboardEnabled(true);
 
@@ -177,7 +180,7 @@ protected:
         auto title = CCLabelBMFont::create("AutoDeafen", "goldFont.fnt");
         title->setAnchorPoint({0.5f, 0.5f});
         title->setScale(0.82f);
-        title->setColor({125, 225, 235});
+        title->setColor({220, 225, 235});
         title->setPosition(top + ccp(0.f, -22.f));
         m_mainLayer->addChild(title);
 
@@ -219,7 +222,7 @@ protected:
             auto percentLabel = CCLabelBMFont::create("Deafen at", "bigFont.fnt");
             percentLabel->setAnchorPoint({0.f, 0.5f});
             percentLabel->setScale(0.52f);
-            percentLabel->setColor({125, 225, 235});
+            percentLabel->setColor({205, 210, 220});
             percentLabel->setPosition(ccp(34.f, 48.f));
             m_mainLayer->addChild(percentLabel);
 
